@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "TikTok Visible Video Link Collector",
+  "version": "1.0.0",
+  "description": "Collects video links and visible view counts from TikTok pages you open and browse.",
+  "permissions": ["storage", "tabs", "activeTab", "clipboardWrite"],
+  "host_permissions": ["https://www.tiktok.com/*", "https://tiktok.com/*"],
+  "action": {"default_title": "TikTok Link Collector", "default_popup": "popup.html"},
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [{"matches": ["https://www.tiktok.com/*", "https://tiktok.com/*"], "js": ["content.js"], "run_at": "document_idle"}]
+}

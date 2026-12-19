@@ -1,0 +1,14 @@
+V10.3 API path compatibility fix
+
+The FastAPI app now registers both /health and /api/health (and equivalent inspect/download paths).
+This supports Vercel Python function routing whether the platform strips the /api function prefix or retains it.
+
+After replacing the repository contents, deploy a NEW production deployment and test:
+https://YOUR-DOMAIN.vercel.app/api/health
+
+
+V10.3.1 VERSION LABEL FIX
+- FastAPI metadata version is 10.3.1.
+- /health and /api/health now include app_version: 10.3.1.
+- Frontend edition label displays V10.3.1.
+- Deploy this ZIP from the repository root; do not upload the ZIP file itself into the repository.
