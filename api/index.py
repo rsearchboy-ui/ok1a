@@ -202,6 +202,13 @@ def visible_tiktok_links(page):
     }""")
 
 
+def release_browserbase_session(session_id: str):
+    """Request a clean Browserbase session release using its documented API."""
+    if not session_id:
+        return
+    return browserbase_request("POST", f"/sessions/{session_id}", {"status": "REQUEST_RELEASE"})
+
+
 @app.post("/browser/start")
 @app.post("/api/browser/start")
 def browser_start(body: BrowserStartRequest):
@@ -210,29 +217,44 @@ def browser_start(body: BrowserStartRequest):
     sid = session.get("id")
     connect_url = session.get("connectUrl") or session.get("connect_url")
     if not sid or not connect_url:
-        raise HTTPException(502, "Browser provider did not return a session ID and connection URL.")
+        raise HTTPException(502, "Browserbase created an incomplete session response (missing id/connectUrl).")
     p = browser = None
     try:
         p, browser, page = with_remote_page(connect_url)
         page.goto(target, wait_until="domcontentloaded", timeout=60000)
-        try: page.wait_for_timeout(2500)
-        except Exception: pass
+        try:
+            page.wait_for_timeout(2000)
+        except Exception:
+            pass
         debug = browserbase_request("GET", f"/sessions/{sid}/debug")
         live_url = debug.get("debuggerFullscreenUrl") or debug.get("debuggerUrl")
+        if not live_url:
+            raise HTTPException(502, "Browserbase session started, but no live-view URL was returned.")
         return {"ok": True, "session_id": sid, "connect_url": connect_url,
                 "live_view_url": live_url, "page_title": page.title(), "page_url": page.url}
     except HTTPException:
-        browserbase_request("POST", f"/sessions/{sid}/stop", {})
+        try:
+            release_browserbase_session(sid)
+        except Exception:
+            pass
         raise
     except Exception as exc:
+        try:
+            release_browserbase_session(sid)
+        except Exception:
+            pass
         raise HTTPException(502, "Could not open page in cloud browser: " + str(exc)[:500])
     finally:
         if browser:
-            try: browser.close()
-            except Exception: pass
+            try:
+                browser.close()
+            except Exception:
+                pass
         if p:
-            try: p.stop()
-            except Exception: pass
+            try:
+                p.stop()
+            except Exception:
+                pass
 
 
 @app.post("/browser/navigate")
@@ -300,5 +322,8 @@ def browser_scroll(body: BrowserActionRequest):
 @app.post("/browser/stop")
 @app.post("/api/browser/stop")
 def browser_stop(body: BrowserActionRequest):
-    browserbase_request("POST", f"/sessions/{body.session_id}/stop", {})
-    return {"ok": True, "message": "Remote browser session stopped."}
+    if not body.session_id:
+        raise HTTPException(400, "A Browserbase session ID is required.")
+    released = release_browserbase_session(body.session_id)
+    return {"ok": True, "message": "Browserbase session release requested.",
+            "session_status": released.get("status") if isinstance(released, dict) else None}

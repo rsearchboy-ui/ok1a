@@ -42,3 +42,8 @@ The web UI includes a multi-URL viewer and codec details. The extractor prefers 
 The Cloud browser tab uses Browserbase-hosted Chromium. Create a Browserbase account, copy its API key, then add `BROWSERBASE_API_KEY` in Vercel Project Settings → Environment Variables for the Production (and Preview, if needed) environment. Redeploy after saving. Open the Cloud browser tab, enter a public URL, and click Open in cloud browser. The live browser view is displayed in the page. Scroll the page, then use Collect visible links or Scroll down + collect. Links are deduplicated in the browser tab and can be copied or exported as TXT.
 
 The Browserbase API key is read only by the Vercel backend. The session connection URL is held in page memory for the current tab and is not saved to local storage. Stop the session when finished. Browserbase account usage, session time, concurrent-session limits, and TikTok access/login restrictions apply. The app collects only TikTok video links present in the loaded page DOM; it does not bypass login, regional restrictions, private content, or access controls.
+
+
+## V10.6.1 Browserbase session fix
+
+The cloud browser now releases sessions using Browserbase's supported session update endpoint (`POST /v1/sessions/{id}` with `status: REQUEST_RELEASE`). The previous `/stop` route returned 404. Keep `BROWSERBASE_API_KEY` configured as a server-side Vercel environment variable, then redeploy.
